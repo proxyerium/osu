@@ -55,7 +55,11 @@ namespace osu.Desktop.Updater
 
             try
             {
-                IUpdateSource updateSource = new GithubSource(@"https://github.com/ppy/osu", null, ReleaseStream.Value == Game.Configuration.ReleaseStream.Tachyon);
+                // fork (standard-only): the Standard stream is served from the fork's own repository;
+                // the official streams keep using ppy/osu.
+                bool forkStream = ReleaseStream.Value == Game.Configuration.ReleaseStream.Standard;
+
+                IUpdateSource updateSource = new GithubSource(forkStream ? @"https://github.com/proxyerium/osu" : @"https://github.com/ppy/osu", null, forkStream || ReleaseStream.Value == Game.Configuration.ReleaseStream.Tachyon);
                 Velopack.UpdateManager updateManager = new Velopack.UpdateManager(updateSource, new UpdateOptions
                 {
                     AllowVersionDowngrade = true

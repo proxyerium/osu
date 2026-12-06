@@ -171,6 +171,9 @@ namespace osu.Game
 
         protected MusicController MusicController { get; private set; }
 
+        // fork (standard-only): local play time tracking.
+        protected LocalPlayTimeTracker LocalPlayTimeTracker { get; private set; } = null!;
+
         protected IAPIProvider API { get; set; }
 
         protected Storage Storage { get; set; }
@@ -404,6 +407,10 @@ namespace osu.Game
 
             base.Content.Add(MusicController = new MusicController());
             dependencies.CacheAs(MusicController);
+
+            // fork (standard-only): track play time locally; it is never sent to the official servers.
+            base.Content.Add(LocalPlayTimeTracker = new LocalPlayTimeTracker());
+            dependencies.CacheAs(LocalPlayTimeTracker);
 
             MusicController.TrackChanged += onTrackChanged;
             base.Content.Add(beatmapClock);

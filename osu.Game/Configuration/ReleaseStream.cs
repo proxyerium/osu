@@ -10,6 +10,10 @@ namespace osu.Game.Configuration
         Lazer,
 
         [Description("Tachyon (Unstable)")]
-        Tachyon
+        Tachyon,
+
+        // fork (standard-only): custom stream served from the fork's own releases.
+        [Description("Standard (fork)")]
+        Standard
     }
 }

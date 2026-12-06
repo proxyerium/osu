@@ -118,6 +118,16 @@ namespace osu.Desktop
                     ? ReleaseStream.Pxyxy
                     : Version.Contains("-tachyon") ? ReleaseStream.Tachyon : ReleaseStream.Lazer);
 
+            // fork (standard-only): the Velopack first-run hook above is unreliable for this fork,
+            // because the fork shares its package id and install state with the official client
+            // (an existing official install makes the hook never fire). Instead, land on the
+            // Pxyxy stream whenever arriving from a different distribution: if the previously
+            // run version was not a -pxyxy build, this build becomes the default stream.
+            // Once a -pxyxy build has run, the stream is left entirely to the user, so
+            // switching to an official stream from inside the fork still sticks.
+            if (Version.Contains("-pxyxy") && !LocalConfig.Get<string>(OsuSetting.Version).Contains("-pxyxy"))
+                LocalConfig.SetValue(OsuSetting.ReleaseStream, ReleaseStream.Pxyxy);
+
             if (IsPackageManaged)
                 return new NoActionUpdateManager();
 

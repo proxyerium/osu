@@ -47,7 +47,7 @@ namespace osu.Game.Overlays.Profile.Header.Components
             if (localPlayTime != null && localPlayTime.TotalSeconds.Value >= 60)
             {
                 var localTime = TimeSpan.FromSeconds(localPlayTime.TotalSeconds.Value);
-                text += "+" + localTime.ToString(localTime.Days > 0 ? @"d'd 'h'h 'm'm'" : @"h'h 'm'm'");
+                text += " + " + localTime.ToString(localTime.Days > 0 ? @"d'd 'h'h 'm'm'" : @"h'h 'm'm'");
             }
 
             info.Content.Text = text;

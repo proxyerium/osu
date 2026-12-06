@@ -1,4 +1,4 @@
-﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
@@ -98,7 +98,7 @@ namespace osu.Desktop.LegacyIpc
                 case 0:
                     return new OsuRuleset();
 
-                // fork (standard-only): ids 1-3 (taiko / catch / mania) are not available in this build.
+                // fork (standard-only): ids 1-3 (taiko / catch / mania) are disabled in this build.
                 default:
                     throw new ArgumentException("Invalid ruleset id");
             }

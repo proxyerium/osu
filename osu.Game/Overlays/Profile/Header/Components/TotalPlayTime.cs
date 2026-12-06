@@ -14,6 +14,10 @@ namespace osu.Game.Overlays.Profile.Header.Components
     {
         public readonly Bindable<UserProfileData?> User = new Bindable<UserProfileData?>();
 
+        // fork (standard-only): locally tracked play time, shown next to the official total.
+        [Resolved(CanBeNull = true)]
+        private LocalPlayTimeTracker? localPlayTime { get; set; }
+
         private ProfileValueDisplay info = null!;
 
         public TotalPlayTime()
@@ -36,7 +40,17 @@ namespace osu.Game.Overlays.Profile.Header.Components
             int totalMinutes = (int)Math.Floor(playTime.TotalMinutes);
             int totalHours = (int)Math.Round(playTime.TotalHours);
 
-            info.Content.Text = playTime.ToString(playTime.Days > 0 ? @"d'd 'h'h 'm'm'" : @"h'h 'm'm'");
+            string text = playTime.ToString(playTime.Days > 0 ? @"d'd 'h'h 'm'm'" : @"h'h 'm'm'");
+
+            // fork (standard-only): the official total only grows through scores submitted from
+            // official builds, so append the time tracked locally by this client.
+            if (localPlayTime != null && localPlayTime.TotalSeconds.Value >= 60)
+            {
+                var localTime = TimeSpan.FromSeconds(localPlayTime.TotalSeconds.Value);
+                text += "+" + localTime.ToString(localTime.Days > 0 ? @"d'd 'h'h 'm'm'" : @"h'h 'm'm'");
+            }
+
+            info.Content.Text = text;
             info.Content.TooltipText = totalHours < 2
                 ? CommonStrings.CountMinutes(totalMinutes)
                 : CommonStrings.CountHours(totalHours);

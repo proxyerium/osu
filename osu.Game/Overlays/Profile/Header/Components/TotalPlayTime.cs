@@ -6,11 +6,15 @@ using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
+using osu.Framework.Graphics.Cursor;
+using osu.Framework.Localisation;
+using osu.Game.Graphics;
+using osu.Game.Graphics.Sprites;
 using osu.Game.Resources.Localisation.Web;
 
 namespace osu.Game.Overlays.Profile.Header.Components
 {
-    public partial class TotalPlayTime : CompositeDrawable
+    public partial class TotalPlayTime : CompositeDrawable, IHasTooltip
     {
         public readonly Bindable<UserProfileData?> User = new Bindable<UserProfileData?>();
 
@@ -18,7 +22,10 @@ namespace osu.Game.Overlays.Profile.Header.Components
         [Resolved(CanBeNull = true)]
         private LocalPlayTimeTracker? localPlayTime { get; set; }
 
-        private ProfileValueDisplay info = null!;
+        private OsuSpriteText officialText = null!;
+        private OsuSpriteText localText = null!;
+
+        public LocalisableString TooltipText { get; private set; }
 
         public TotalPlayTime()
         {
@@ -26,9 +33,48 @@ namespace osu.Game.Overlays.Profile.Header.Components
         }
 
         [BackgroundDependencyLoader]
-        private void load()
+        private void load(OverlayColourProvider colourProvider, OsuColour colours)
         {
-            InternalChild = info = new ProfileValueDisplay(minimumWidth: 140) { Title = UsersStrings.ShowStatsPlayTime };
+            // fork (standard-only): this display no longer uses ProfileValueDisplay, because the
+            // locally tracked suffix needs its own colour, which a single sprite text cannot do.
+            // The layout mirrors ProfileValueDisplay (title, value, 140px minimum width).
+            InternalChild = new FillFlowContainer
+            {
+                Direction = FillDirection.Vertical,
+                AutoSizeAxes = Axes.Both,
+                Children = new Drawable[]
+                {
+                    new OsuSpriteText
+                    {
+                        Font = OsuFont.GetFont(size: 12),
+                        Text = UsersStrings.ShowStatsPlayTime,
+                        Colour = colourProvider.Content1,
+                    },
+                    new FillFlowContainer
+                    {
+                        Direction = FillDirection.Horizontal,
+                        AutoSizeAxes = Axes.Both,
+                        Children = new Drawable[]
+                        {
+                            officialText = new OsuSpriteText
+                            {
+                                Font = OsuFont.GetFont(size: 16, weight: FontWeight.Light),
+                                Colour = colourProvider.Content2,
+                            },
+                            localText = new OsuSpriteText
+                            {
+                                Font = OsuFont.GetFont(size: 16, weight: FontWeight.Light),
+                                // Official palette red (OsuColour.Red1, #ff6666).
+                                Colour = colours.Red1,
+                            },
+                        }
+                    },
+                    new Container
+                    {
+                        Width = 140,
+                    }
+                }
+            };
 
             User.BindValueChanged(updateTime, true);
         }
@@ -40,18 +86,19 @@ namespace osu.Game.Overlays.Profile.Header.Components
             int totalMinutes = (int)Math.Floor(playTime.TotalMinutes);
             int totalHours = (int)Math.Round(playTime.TotalHours);
 
-            string text = playTime.ToString(playTime.Days > 0 ? @"d'd 'h'h 'm'm'" : @"h'h 'm'm'");
+            // fork (standard-only): unified hours-only display, e.g. "111h + 222h".
+            // The official total only grows through scores submitted from official builds,
+            // so the time tracked locally by this client is appended in red.
+            officialText.Text = $"{(int)Math.Floor(playTime.TotalHours)}h";
+            localText.Text = string.Empty;
 
-            // fork (standard-only): the official total only grows through scores submitted from
-            // official builds, so append the time tracked locally by this client.
             if (localPlayTime != null && localPlayTime.TotalSeconds.Value >= 60)
             {
                 var localTime = TimeSpan.FromSeconds(localPlayTime.TotalSeconds.Value);
-                text += " + " + localTime.ToString(localTime.Days > 0 ? @"d'd 'h'h 'm'm'" : @"h'h 'm'm'");
+                localText.Text = $" + {(int)Math.Floor(localTime.TotalHours)}h";
             }
 
-            info.Content.Text = text;
-            info.Content.TooltipText = totalHours < 2
+            TooltipText = totalHours < 2
                 ? CommonStrings.CountMinutes(totalMinutes)
                 : CommonStrings.CountHours(totalHours);
         }

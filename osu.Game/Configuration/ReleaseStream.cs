@@ -12,8 +12,7 @@ namespace osu.Game.Configuration
         [Description("Tachyon (Unstable)")]
         Tachyon,
 
-        // fork (standard-only): custom stream served from the fork's own releases.
-        [Description("Pxyxy (fork)")]
+       [Description("pxyxy's (Private)")]
         Pxyxy
     }
 }

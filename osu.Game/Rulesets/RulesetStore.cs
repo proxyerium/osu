@@ -104,7 +104,17 @@ namespace osu.Game.Rulesets
         private void loadUserRulesets(Storage rulesetStorage)
         {
             // fork (standard-only, strict mode): external / custom rulesets are never loaded.
+            // The original loading code is kept, commented out, for reference.
             return;
+
+            // var rulesets = rulesetStorage.GetFiles(@".", @$"{ruleset_library_prefix}.*.dll");
+
+            // foreach (string? ruleset in rulesets.Where(f => !f.Contains(@"Tests")))
+            // {
+            //     var assembly = loadRulesetFromFile(rulesetStorage.GetFullPath(ruleset));
+            //     if (assembly != null)
+            //         UserRulesetAssemblies.Add(assembly);
+            // }
         }
 
         private void loadFromDisk()

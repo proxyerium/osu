@@ -55,9 +55,9 @@ namespace osu.Desktop.Updater
 
             try
             {
-                // fork (standard-only): the Standard stream is served from the fork's own repository;
+                // fork (standard-only): the Pxyxy stream is served from the fork's own repository;
                 // the official streams keep using ppy/osu.
-                bool forkStream = ReleaseStream.Value == Game.Configuration.ReleaseStream.Standard;
+                bool forkStream = ReleaseStream.Value == Game.Configuration.ReleaseStream.Pxyxy;
 
                 IUpdateSource updateSource = new GithubSource(forkStream ? @"https://github.com/proxyerium/osu" : @"https://github.com/ppy/osu", null, forkStream || ReleaseStream.Value == Game.Configuration.ReleaseStream.Tachyon);
                 Velopack.UpdateManager updateManager = new Velopack.UpdateManager(updateSource, new UpdateOptions

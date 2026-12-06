@@ -1,0 +1,118 @@
+name: Release (pxyxy, Linux)
+
+# Builds the standard-only fork client for Linux and publishes it as a
+# prerelease on this repository, where the in-game "Pxyxy" update stream
+# (Velopack, channel linux-x64) picks it up.
+#
+# This workflow lives on the default branch so it can be dispatched, but it
+# always builds the `standard-only` branch.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (must end with -pxyxy)"
+        required: true
+        default: "2026.1204.0-pxyxy"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check version suffix
+        run: |
+          case "${{ inputs.version }}" in
+            *-pxyxy) ;;
+            *) echo "::error::version must end with -pxyxy"; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@v4
+        with:
+          ref: standard-only
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install AppImage tooling
+        run: sudo apt-get update && sudo apt-get install -y squashfs-tools
+
+      - name: Install Velopack CLI
+        run: |
+          dotnet tool install -g vpk --version 1.2.0
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+
+      - name: Extract icon from lazer.ico
+        run: |
+          python3 - <<'EOF'
+          import struct
+          data = open('osu.Desktop/lazer.ico', 'rb').read()
+          _, _, count = struct.unpack('<HHH', data[:6])
+          best = None
+          for i in range(count):
+              e = data[6 + i * 16:6 + (i + 1) * 16]
+              w, h, cc, res, planes, bits, size, offset = struct.unpack('<BBBBHHII', e)
+              chunk = data[offset:offset + size]
+              if chunk[:8] == b'\x89PNG\r\n\x1a\n' and (best is None or size > best[0]):
+                  best = (size, chunk)
+          assert best, 'no PNG entry found in lazer.ico'
+          open('icon.png', 'wb').write(best[1])
+          print('icon.png extracted,', best[0], 'bytes')
+          EOF
+
+      - name: Publish
+        run: >
+          dotnet publish osu.Desktop/osu.Desktop.csproj
+          -c Release -r linux-x64 --self-contained true
+          -p:Version=${{ inputs.version }}
+          -o publish
+
+      - name: Fetch previous package (for delta generation)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p releases
+          gh release download --pattern 'osulazer-*-linux-x64-full.nupkg' --dir releases || echo "no previous release found, skipping delta"
+
+      - name: Pack with Velopack
+        run: >
+          vpk pack
+          --packId osulazer
+          --packVersion ${{ inputs.version }}
+          --packDir publish
+          --mainExe "osu!"
+          --outputDir releases
+          --packTitle "osu!"
+          --packAuthors "ppy Pty Ltd"
+          --icon icon.png
+          --runtime linux-x64
+          --channel linux-x64
+
+      - name: Rename AppImage
+        run: mv releases/osulazer-linux-x64.AppImage releases/osu.AppImage
+
+      - name: Create or update GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          assets=(
+            releases/osu.AppImage
+            releases/releases.linux-x64.json
+            releases/RELEASES-linux-x64
+            releases/assets.linux-x64.json
+            releases/osulazer-${{ inputs.version }}-linux-x64-full.nupkg
+          )
+          delta=releases/osulazer-${{ inputs.version }}-linux-x64-delta.nupkg
+          if [ -f "$delta" ]; then assets+=("$delta"); fi
+          if gh release view "${{ inputs.version }}" >/dev/null 2>&1; then
+            gh release upload "${{ inputs.version }}" "${assets[@]}" --clobber
+          else
+            gh release create "${{ inputs.version }}" "${assets[@]}" \
+              --prerelease \
+              --title "${{ inputs.version }}" \
+              --notes "Standard-only fork build (Linux, channel linux-x64). Install via osu.AppImage; the in-game Pxyxy stream updates from these releases."
+          fi

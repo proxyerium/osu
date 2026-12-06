@@ -1,0 +1,18 @@
+<Project>
+
+  <!--
+    fork (standard-only): remove the non-standard rulesets (taiko / catch / mania)
+    from the app projects' build graph entirely, so they are never compiled or
+    shipped. The ruleset projects themselves stay in the tree untouched so that
+    upstream changes to them keep merging cleanly.
+  -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'osu.Desktop' or '$(MSBuildProjectName)' == 'osu.Android' or '$(MSBuildProjectName)' == 'osu.iOS'">
+    <ProjectReference Remove="..\osu.Game.Rulesets.Catch\osu.Game.Rulesets.Catch.csproj" />
+    <ProjectReference Remove="..\osu.Game.Rulesets.Mania\osu.Game.Rulesets.Mania.csproj" />
+    <ProjectReference Remove="..\osu.Game.Rulesets.Taiko\osu.Game.Rulesets.Taiko.csproj" />
+    <ProjectReference Remove="**\osu.Game.Rulesets.Catch.csproj" />
+    <ProjectReference Remove="**\osu.Game.Rulesets.Mania.csproj" />
+    <ProjectReference Remove="**\osu.Game.Rulesets.Taiko.csproj" />
+  </ItemGroup>
+
+</Project>

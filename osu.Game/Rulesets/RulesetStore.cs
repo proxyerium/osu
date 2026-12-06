@@ -16,6 +16,9 @@ namespace osu.Game.Rulesets
     {
         private const string ruleset_library_prefix = @"osu.Game.Rulesets";
 
+        // fork (standard-only, strict mode): external / custom ruleset loading is disabled in this build.
+        private static readonly bool allow_external_rulesets = false;
+
         protected readonly Dictionary<Assembly, Type> LoadedAssemblies = new Dictionary<Assembly, Type>();
         protected readonly HashSet<Assembly> UserRulesetAssemblies = new HashSet<Assembly>();
         protected readonly Storage? RulesetStorage;
@@ -103,6 +106,9 @@ namespace osu.Game.Rulesets
 
         private void loadUserRulesets(Storage rulesetStorage)
         {
+            // fork (standard-only, strict mode): external / custom rulesets are never loaded.
+            if (!allow_external_rulesets) return;
+
             var rulesets = rulesetStorage.GetFiles(@".", @$"{ruleset_library_prefix}.*.dll");
 
             foreach (string? ruleset in rulesets.Where(f => !f.Contains(@"Tests")))
@@ -119,7 +125,9 @@ namespace osu.Game.Rulesets
             {
                 string[] files = Directory.GetFiles(RuntimeInfo.StartupDirectory, @$"{ruleset_library_prefix}.*.dll");
 
-                foreach (string file in files.Where(f => !Path.GetFileName(f).Contains("Tests")))
+                // fork (standard-only, strict mode): only the bundled standard ruleset may load from disk,
+                // even if another ruleset dll is dropped into the game directory.
+                foreach (string file in files.Where(f => Path.GetFileName(f).Equals($"{ruleset_library_prefix}.Osu.dll", StringComparison.OrdinalIgnoreCase)))
                     loadRulesetFromFile(file);
             }
             catch (Exception e)

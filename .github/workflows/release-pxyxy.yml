@@ -4,8 +4,8 @@ name: Release (pxyxy, Linux)
 # prerelease on this repository, where the in-game "Pxyxy" update stream
 # (Velopack, channel linux-x64) picks it up.
 #
-# This workflow lives on the default branch so it can be dispatched, but it
-# always builds the `standard-only` branch.
+# This workflow lives on the default branch so it can be dispatched, and it
+# builds the default branch (`main`), which now holds the merged client.
 
 on:
   workflow_dispatch:
@@ -31,7 +31,7 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          ref: standard-only
+          ref: main
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
